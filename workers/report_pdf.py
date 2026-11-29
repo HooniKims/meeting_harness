@@ -9,7 +9,13 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer
 
-from report_common import MarkdownBlock, parse_markdown, parse_meeting_metadata, section_map
+from report_common import (
+    MarkdownBlock,
+    normalize_section_title,
+    parse_markdown,
+    parse_meeting_metadata,
+    section_map,
+)
 from report_pdf_flowables import block_flowables, info_card, render_pdf_inline, summary_card
 from report_theme import (
     HIGHLIGHT,
@@ -83,7 +89,7 @@ def render_pdf(markdown: str, output_path: Path, base_dir: Path) -> None:
         section_number = 0
         section_items = []
         for block in blocks:
-            if block.title.strip() in {"회의 개요", "전체 요약"}:
+            if normalize_section_title(block.title) in {"회의 개요", "전체 요약"}:
                 continue
             if block.level == 2:
                 if section_items:

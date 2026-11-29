@@ -16,7 +16,10 @@ async function renderPdf(t, markdown) {
   const script = [
     "import json, sys",
     "from pathlib import Path",
-    "import fitz",
+    "try:",
+    "    import pymupdf as fitz",
+    "except ImportError:",
+    "    import fitz",
     "root = Path(sys.argv[1])",
     "sys.path.insert(0, str(root / 'workers'))",
     "from render_report import render_pdf",
@@ -198,4 +201,36 @@ test("render_pdf starts an oversized top-level section on a new page and then sp
   rendered.pages.slice(sectionPage).forEach((page) => {
     assert.match(page.text, /번호\s+담당\s+내용/);
   });
+});
+
+test("render_pdf moves numbered overview and summary to the cover and reads a table overview", async (t) => {
+  const markdown = [
+    "# 교과협의회 회의록",
+    "",
+    "## 1. 회의 개요",
+    "",
+    "| 항목 | 내용 |",
+    "| --- | --- |",
+    "| 회의명 | 2학년 국어과 교과협의회 |",
+    "| 일시 | 2026-09-02 15:30 |",
+    "| 참석자 | 교과 대표, 정 선생님 |",
+    "",
+    "- 전사 과정에서 생긴 오인식(예: \"범인\"→범위)은 문맥에 맞게 바로잡았다.",
+    "",
+    "## 2. 전체 요약",
+    "COVER-SUMMARY 수행평가는 논설문 쓰기로 정하였다.",
+    "",
+    "## 3. 결정 사항",
+    "- 본문은 10월 셋째 주에 쓴다."
+  ].join("\n");
+
+  const rendered = await renderPdf(t, markdown);
+  const text = rendered.pages.map((page) => page.text).join("\n");
+
+  assert.match(text, /2학년 국어과 교과협의회/);
+  assert.match(text, /2026-09-02 15:30/);
+  assert.equal(text.match(/COVER-SUMMARY/g).length, 1);
+  assert.doesNotMatch(text, /1\. 회의 개요/);
+  assert.doesNotMatch(text, /3\. 결정 사항/);
+  assert.match(text, /01\s+결정 사항/);
 });

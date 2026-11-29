@@ -9,7 +9,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import LongTable, Paragraph, Spacer, Table, TableStyle
 
-from report_common import MarkdownBlock, parse_markdown_table
+from report_common import MarkdownBlock, normalize_section_title, parse_markdown_table
 from report_theme import (
     BLUE,
     HIGHLIGHT,
@@ -61,10 +61,11 @@ def info_card(metadata: list[tuple[str, str]], styles, regular_font: str) -> Tab
             Paragraph(render_pdf_inline(value, regular_font), styles["card_value"]),
         ])
     rows = [cells[index:index + 2] for index in range(0, len(cells), 2)]
-    if len(rows[-1]) == 1:
+    span_last = len(rows[-1]) == 1
+    if span_last:
         rows[-1].append("")
     table = Table(rows, colWidths=[CONTENT_WIDTH / 2] * 2, hAlign="LEFT")
-    table.setStyle(TableStyle([
+    table.setStyle(TableStyle(([("SPAN", (0, -1), (1, -1))] if span_last else []) + [
         ("BACKGROUND", (0, 0), (-1, -1), PAPER),
         ("BOX", (0, 0), (-1, -1), 0.7, LINE),
         ("INNERGRID", (0, 0), (-1, -1), 0.45, LINE),
@@ -140,7 +141,7 @@ def content_table(rows: list[list[str]], styles, regular_font: str) -> LongTable
 def block_flowables(block: MarkdownBlock, section_number: int, styles, regular_font: str):
     items = []
     if block.level == 2:
-        items.extend([Spacer(1, 2 * mm), section_bar(section_number, block.title, styles, regular_font), Spacer(1, 3 * mm)])
+        items.extend([Spacer(1, 2 * mm), section_bar(section_number, normalize_section_title(block.title), styles, regular_font), Spacer(1, 3 * mm)])
     else:
         items.append(Paragraph(f"◆&nbsp; {render_pdf_inline(block.title, regular_font)}", styles["subheading"]))
     index = 0

@@ -26,9 +26,19 @@ class Verification:
         self.needs_review.append(message)
 
 
+def import_pymupdf():
+    # 새 PyMuPDF는 import fitz 때 경고를 출력하므로 pymupdf 이름을 먼저 쓴다
+    try:
+        import pymupdf
+        return pymupdf
+    except ImportError:
+        import fitz
+        return fitz
+
+
 def extract_pdf_text(pdf_path: Path) -> tuple[int, str]:
     try:
-        import fitz
+        fitz = import_pymupdf()
 
         with fitz.open(pdf_path) as doc:
             text = "\n".join(page.get_text() for page in doc)
@@ -48,7 +58,7 @@ def extract_pdf_text(pdf_path: Path) -> tuple[int, str]:
 
 def extract_pdf_fonts(pdf_path: Path) -> set[str]:
     try:
-        import fitz
+        fitz = import_pymupdf()
     except ImportError:
         return set()
 
@@ -85,6 +95,15 @@ def check_required_files(workdir: Path, result: Verification) -> None:
         result.fail(f"output 폴더의 최종 PDF는 한 개여야 합니다: {len(pdf_files)}개 발견")
 
 
+def has_subsection_text(blocks, block) -> bool:
+    for child in blocks[blocks.index(block) + 1:]:
+        if child.level <= block.level:
+            return False
+        if child.text:
+            return True
+    return False
+
+
 def check_markdown(workdir: Path, result: Verification) -> None:
     path = workdir / "output" / "meeting.md"
     if not path.exists():
@@ -96,7 +115,7 @@ def check_markdown(workdir: Path, result: Verification) -> None:
         block = sections.get(section)
         if block is None:
             result.fail(f"meeting.md 필수 섹션 누락: {section}")
-        elif block.text:
+        elif block.text or has_subsection_text(blocks, block):
             result.pass_(f"meeting.md 섹션 내용 확인: {section}")
         else:
             result.fail(f"meeting.md 필수 섹션이 비어 있습니다: {section}")

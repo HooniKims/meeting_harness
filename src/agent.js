@@ -48,6 +48,7 @@ export function buildAgentCommand(agent, workspacePath, prompt) {
         "acceptEdits",
         "--add-dir",
         workspacePath,
+        "--",
         prompt
       ],
       cwd: workspacePath
@@ -73,6 +74,8 @@ export function buildMeetingPrompt(agent) {
     `${instructionFile}를 읽고 이 작업 폴더의 회의록을 작성하세요.`,
     "입력은 work/transcript.txt, work/transcript.json, config/meeting_info.json입니다.",
     "최종 산출물은 output/meeting.md 하나입니다.",
+    "output/meeting.md에 있는 틀의 ## 제목을 그대로 쓰고, 제목 앞에 번호를 붙이지 마세요.",
+    "회의 개요는 틀처럼 '- 항목: 내용' 목록으로 쓰세요.",
     "필수 섹션은 회의 개요, 전체 요약, 회의 흐름, 주요 안건별 논의, 공통 의견, 이견 및 쟁점, 결정 사항, 후속 조치입니다.",
     "모든 발화를 나열하지 말고 회의 맥락, 공통 의견, 차이가 나는 의견, 방향성, 결정 사항을 중심으로 정리하세요.",
     "핵심 의견이 있는 경우에만 참석자 이름과 역할을 붙이세요.",

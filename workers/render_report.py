@@ -90,7 +90,7 @@ def main() -> int:
         existing_pdf.unlink()
     render_docx(markdown, output_dir / "meeting.docx")
     pdf_path = output_dir / pdf_name
-    render_pdf(markdown, pdf_path, Path(__file__).resolve().parents[2])
+    render_pdf(markdown, pdf_path, Path(__file__).resolve().parents[1])
     print(f"DOCX 생성: {output_dir / 'meeting.docx'}")
     print(f"PDF 생성: {pdf_path}")
     return 0

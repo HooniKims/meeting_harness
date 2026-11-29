@@ -63,15 +63,30 @@ def parse_markdown(markdown: str) -> tuple[str, list[MarkdownBlock]]:
     return title, blocks
 
 
+SECTION_NUMBER_RE = re.compile(r"^\d+(?:[.-]\d+)*[.)]?\s+")
+METADATA_LABEL_MAX = 12
+
+
+def normalize_section_title(title: str) -> str:
+    """'1. 회의 개요', '2) 전체 요약'처럼 번호가 붙은 제목에서 번호를 뗀다."""
+    return SECTION_NUMBER_RE.sub("", title.strip())
+
+
 def section_map(blocks: list[MarkdownBlock]) -> dict[str, MarkdownBlock]:
-    return {block.title.strip(): block for block in blocks}
+    return {normalize_section_title(block.title): block for block in blocks}
 
 
 def parse_meeting_metadata(lines: list[str]) -> list[tuple[str, str]]:
+    for index in range(len(lines)):
+        parsed_table = parse_markdown_table(lines, index)
+        if parsed_table and len(parsed_table[0][0]) == 2:
+            rows = parsed_table[0][1:]
+            return [(label, value) for label, value in rows if label and value]
+
     metadata: list[tuple[str, str]] = []
     for line in lines:
         match = METADATA_RE.match(line.strip())
-        if match and match.group(2):
+        if match and match.group(2) and len(match.group(1).strip()) <= METADATA_LABEL_MAX:
             metadata.append((match.group(1).strip(), match.group(2).strip()))
     return metadata
 
