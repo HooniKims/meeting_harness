@@ -1,6 +1,6 @@
 ---
 name: meeting-harness
-description: Use when the user asks to create meeting minutes, 회의록, meeting reports, DOCX/PDF reports, or says they added a video/audio recording and wants it transcribed and summarized. Trigger on requests like "동영상 파일 넣었으니 회의록 작성해줘", "음성 파일로 회의록 만들어줘", "회의록 PDF/DOCX 다시 만들어줘", "실패한 부분부터 계속해줘", or "$meeting-harness ...". Uses the local meeting-harness CLI to preserve originals, transcribe with local Whisper, create meeting.md, render DOCX/PDF, and verify outputs.
+description: Use when the user asks to create meeting minutes, 회의록, meeting reports, DOCX/PDF reports, or says they added a video/audio recording and wants it transcribed and summarized. Trigger on requests like "동영상 파일 넣었으니 회의록 작성해줘", "음성 파일로 회의록 만들어줘", "회의록 PDF/DOCX 다시 만들어줘", "실패한 부분부터 계속해줘", or "$meeting-harness ...". Uses the local meeting-harness CLI to preserve originals, transcribe with API/local Whisper hybrid when configured, create meeting.md, render DOCX/PDF, and verify outputs.
 ---
 
 # Meeting Harness
@@ -41,6 +41,16 @@ For macOS/Linux:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HooniKims/meeting_harness/main/scripts/install.sh | bash
 ```
+
+## Hybrid Transcription (API + Local Whisper)
+
+For new transcription or an incomplete transcription, check the media directory and its parent directories for a `.env` file or configured environment variables. If `HASA_API_KEY`, `HASA_API_BASE_URL`, and `HASA_STT_MODEL` are available and the user authorizes use of this API for the recording, prefer hybrid transcription. Never print, copy into artifacts, or expose credential values. If authorization is unclear for uploading a recording, confirm before sending audio. If no configured API is available, or the user requests offline processing, use the standard local CLI workflow.
+
+- First pass: use the configured `HASA_STT_MODEL` (typically `whisper-large-v3-turbo`) with the configured base URL's `/audio/transcriptions` endpoint. Test one short sample first, then process compressed mono audio chunks with saved per-chunk results. Respect API limits; start sequentially, increase concurrency only when supported, and reduce concurrency on rate/concurrency errors. Do not repeatedly retry persistent authorization errors.
+- Preserve original files, original chunk offsets, API responses, and output `work/transcript.txt` plus harness-compatible `work/transcript.json`. If the API returns only text, label timestamps as approximate chunk ranges rather than inventing word-level times. Verify complete duration coverage and retain completed chunks for resume.
+- Review the first pass for ambiguous names, dates, numbers, decisions, missing text, or contextually inconsistent phrases. Extract only those uncertain intervals (with surrounding context) and re-transcribe locally using the best available installed quality model, preferably `faster-whisper-large-v3`. Compare results and keep unresolved uncertainty explicit; do not invent speaker identities or decisions.
+- If the API fails, preserve completed work and use local Whisper for remaining intervals when feasible. Do not redo a completed full transcription merely to switch models.
+- If the installed CLI lacks an API mode, use `meeting-harness run <media-file> --skip-media --skip-agent --no-prompt` to prepare the workspace, populate the real transcript artifacts before reporting completion, verify meeting metadata, then author `output/meeting.md` and use the usual render and strict verify commands. Never treat the empty placeholder transcript as a completed transcription.
 
 ## Trigger Mapping
 
