@@ -122,6 +122,14 @@ In noninteractive PowerShell, `meeting_info.txt` may still produce "회의 정�
 
 If the CLI defaulted the title or attendees, prefer the title, date, attendees, and notes the user gave in chat when writing `output/meeting.md`.
 
+## Final Filenames: Meeting Date
+
+Resolve the actual meeting or training date before rendering the final files. Use a date explicitly confirmed by the user or recorded in `meeting_info.txt`, `회의정보.txt`, their supported variants, or `config/meeting_info.json` when it faithfully reflects those sources. Read labels such as `일시` or `회의일` and validate the calendar date. If the date is missing, ambiguous, or conflicting and the user has not resolved it, ask for the full date. Do not infer it from the media filename or filesystem timestamps. Transcription can continue while waiting; do not finalize delivery with a guessed date.
+
+Use `YYMMDD_<회의명>.pdf` and `YYMMDD_<회의명>.docx` (for example, `261209_교사개발자 해커톤 성장형 2.0 회의.pdf`). When no specific title is available, use `YYMMDD_회의록` (or `YYMMDD_연수보고서` as appropriate). Sanitize filename characters, do not duplicate an existing identical date prefix, and keep the document title and meeting date field separate.
+
+Keep `output/meeting.md` and the CLI's `output/meeting.docx` as working artifacts. If the CLI does not format delivery filenames, rename only the newly rendered PDF in `output/` to its dated name before strict verification, then copy the verified DOCX to the matching dated name. Do not overwrite unrelated files. Confirm exactly one root PDF and point the result guide and user to the dated PDF and DOCX.
+
 ## Running A New Job
 
 Use:
@@ -154,15 +162,15 @@ After success, point the user to:
 README_결과물.md
 output/meeting.md
 output/meeting.docx
-output/<회의명 또는 연수명>.pdf or output/meeting.pdf
+output/YYMMDD_<회의명 또는 연수명>.pdf
+output/YYMMDD_<회의명 또는 연수명>.docx
 output/verification_report.md
 ```
 
 Explain briefly:
 
-- `<회의명 또는 연수명>.pdf`: the single sharing/submission PDF when a specific title is available
-- `meeting.pdf`: the single fallback PDF only when no specific title is available
-- `meeting.docx`: editable report
+- `YYMMDD_<회의명 또는 연수명>.pdf`: the single sharing/submission PDF
+- `YYMMDD_<회의명 또는 연수명>.docx`: editable delivery copy (`meeting.docx` is the CLI working file)
 - `meeting.md`: canonical source for future edits
 - `verification_report.md`: output health check
 - `README_결과물.md`: beginner-friendly file guide
@@ -215,7 +223,7 @@ If running from outside the workspace, pass the full path to `meeting.md` and th
 
 After rendering, check the PDF page flow when practical. A top-level section that fits should stay on one page. If it does not fit the remaining space, it should start on the next page; an oversized section should then split naturally, with long-table headers repeated. The renderer must not insert arbitrary fixed-interval page breaks such as "every 4 sections".
 
-After strict verification passes, confirm that `output/` contains exactly one root PDF. Use the title-named PDF when a specific meeting or training title is available; otherwise use `output/meeting.pdf`. Windows-invalid filename characters (`\ / : * ? " < > |`) are sanitized automatically. Keep `output/meeting.docx` and `output/meeting.md` as editable and canonical sources.
+After strict verification passes, confirm that `output/` contains exactly one root PDF. Use the dated PDF filename described in Final Filenames. Windows-invalid filename characters (`\ / : * ? " < > |`) are sanitized automatically. Keep `output/meeting.docx` and `output/meeting.md` as editable and canonical sources.
 
 When searching transcript timestamps in PowerShell, prefer `Select-String -SimpleMatch` or `[regex]::Escape()` over `-like "[$time*"` because `[` is a wildcard character in PowerShell patterns.
 
